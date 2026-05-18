@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>二位數減法 A4 學習單自動產生器</title>
+    <style>
+        :root {
+            --primary-color: #4A90E2;
+            --bg-color: #F0F4F8;
+            --card-bg: #FFFFFF;
+            --text-color: #2C3E50;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .no-print {
+            max-width: 800px;
+            margin: 0 auto 20px auto;
+        }
+
+        header {
+            text-align: center;
+            background: linear-gradient(135deg, #4A90E2, #6C5CE7);
+            color: white;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 { margin: 0; font-size: 1.6rem; }
+        p { margin: 5px 0 0 0; font-size: 0.9rem; opacity: 0.9; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .setting-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 0.95rem;
+        }
+
+        select {
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #DCDDE1;
+            font-size: 1rem;
+            background-color: white;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+            flex: 1;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+        }
+        .btn-generate { background-color: var(--primary-color); color: white; }
+        .btn-print { background-color: #2ECC71; color: white; }
+
+        /* --- 學習單 A4 紙張精密容器（嚴格鎖定物理高度，提供彈性撐滿基底） --- */
+        .quiz-sheet {
+            background: white;
+            width: 210mm;
+            height: 297mm; /* 鎖定標準 A4 高度 */
+            margin: 0 auto;
+            padding: 15mm 15mm 15mm 15mm; 
+            box-sizing: border-box;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sheet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px dashed #333;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            flex-shrink: 0; /* 防止頁首被壓縮 */
+        }
+        .sheet-title { font-size: 1.5rem; font-weight: bold; }
+        .student-info { font-size: 1.1rem; letter-spacing: 2px; }
+
+        /* 題目網格主體：高度佔滿賸餘空間，並允許子代均勻分配 */
+        .quiz-grid {
+            display: grid;
+            width: 100%;
+            flex-grow: 1; /* 自動吃滿剩餘的 A4 垂直高度 */
+            align-content: space-between; /* 將垂直空白均勻分配到各排之間，達成佈滿效果 */
+        }
+
+        /* --- 【修正重點：10 題雙欄置中、20/25 題全頁完美佈滿撐開】 --- */
+        
+        /* 10 題模式：兩排題目大字體，且水平完美置中 */
+        .sheet-count-10 { 
+            grid-template-columns: repeat(2, 1fr); 
+            justify-items: center; /* 左右欄內部元素水平置中 */
+        }
+        .sheet-count-10 .quiz-item { width: 170px; } /* 寬度微調使置中更顯著 */
+        .sheet-count-10 .math-box { font-size: 2.8rem; width: 120px; } 
+        .sheet-count-10 .borrow-box { width: 30px; height: 30px; font-size: 1.2rem; }
+        .sheet-count-10 .math-line { margin: 4px 0; border-bottom-width: 4px; }
+        .sheet-count-10 .ans-input { height: 46px; margin-top: 4px; font-size: 2.3rem; }
+        .sheet-count-10 .quiz-index { margin-top: 34px; font-size: 1.2rem; }
+
+        /* 20 題模式：四欄，利用 space-between 自動撐滿垂直剩餘空間 */
+        .sheet-count-20 { 
+            grid-template-columns: repeat(4, 1fr); 
+            justify-items: center;
+        }
+        .sheet-count-20 .quiz-item { width: 110px; }
+        .sheet-count-20 .math-box { font-size: 2.1rem; width: 85px; }
+        .sheet-count-20 .borrow-box { width: 22px; height: 22px; font-size: 1rem; }
+        .sheet-count-20 .math-line { margin: 3px 0; border-bottom-width: 3px; }
+        .sheet-count-20 .ans-input { height: 38px; margin-top: 3px; font-size: 1.8rem; }
+        .sheet-count-20 .quiz-index { margin-top: 24px; font-size: 1.05rem; }
+
+        /* 25 題模式：五欄，徹底均攤高度，告別底部大片空白 */
+        .sheet-count-25 { 
+            grid-template-columns: repeat(5, 1fr); 
+            justify-items: center;
+        }
+        .sheet-count-25 .quiz-item { width: 95px; }
+        .sheet-count-25 .math-box { font-size: 1.8rem; width: 75px; }
+        .sheet-count-25 .borrow-box { width: 18px; height: 18px; font-size: 0.85rem; }
+        .sheet-count-25 .math-line { margin: 2px 0; border-bottom-width: 3px; }
+        .sheet-count-25 .ans-input { height: 34px; margin-top: 2px; font-size: 1.5rem; }
+        .sheet-count-25 .quiz-index { margin-top: 20px; font-size: 0.95rem; }
+
+        /* 題目單元排版結構 */
+        .quiz-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 4px;
+            box-sizing: border-box;
+        }
+        
+        .quiz-index {
+            color: #333;
+            font-weight: bold;
+            text-align: right;
+            min-width: 28px;
+        }
+
+        /* 核心直式對齊容器 */
+        .math-box {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            position: relative;
+        }
+
+        /* 上方借位小方框 */
+        .borrow-row {
+            display: flex;
+            justify-content: flex-end;
+            width: 100%;
+            gap: 4px;
+            margin-bottom: 2px;
+        }
+        .borrow-box {
+            border: 1px dashed #95A5A6;
+            border-radius: 4px;
+            background-color: #FAFAFA;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #7F8C8D;
+            box-sizing: border-box;
+        }
+
+        /* 減數與左側減號 */
+        .num2-row {
+            position: relative;
+            width: 100%;
+            text-align: right;
+        }
+        .minus-sign {
+            position: absolute;
+            left: 2px;
+            font-weight: normal;
+        }
+
+        /* 直式等號線 */
+        .math-line {
+            border-bottom: 3px solid var(--text-color);
+            width: 100%;
+            padding: 0 !important;
+        }
+
+        /* 填答輸入框：長方形、四角圓角、淺黃底色 */
+        .ans-input {
+            width: 100%;
+            text-align: right;
+            border: 2px solid #BDC3C7;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            background-color: #FCFBF7;
+            outline: none;
+        }
+
+        /* --- 精密列印媒體查詢（保證不跨頁、完美渲染圓角長方形） --- */
+        @media print {
+            @page {
+                size: A4;
+                margin: 0; 
+            }
+            body {
+                background-color: white;
+                padding: 0;
+                margin: 0;
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important; 
+            }
+            .quiz-sheet {
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                width: 210mm;
+                height: 297mm; /* 嚴格鎖定物理邊界 */
+                padding: 15mm 15mm 15mm 15mm !important;
+                overflow: hidden !important; 
+                page-break-inside: avoid;
+                page-break-after: avoid;
+                page-break-before: avoid;
+            }
+            .quiz-grid {
+                height: 100%; /* 強制網格高度吃滿 */
+            }
+            .quiz-item {
+                page-break-inside: avoid !important;
+            }
+            .borrow-box {
+                border: 1px solid #7F8C8D !important;
+                background: transparent !important;
+            }
+            
+            /* 列印時完美重現長方形四角圓角填答框 */
+            .ans-input {
+                display: block !important;
+                border: 2px solid #BDC3C7 !important; 
+                border-radius: 6px !important;       
+                background-color: #FCFBF7 !important; 
+                box-sizing: border-box !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-print">
+    <header>
+        <h1>🎯 二位數減法直式 A4 學習單產生器</h1>
+        <p>已修正：10題模式雙欄完美置中、20/25題模式垂直自動延伸拉開，100%填滿 A4 版面</p>
+    </header>
+
+    <div class="card">
+        <div class="setting-grid">
+            <div class="form-group">
+                <label for="countSelect">1. 選擇練習總題數：</label>
+                <select id="countSelect" onchange="generateSheet()">
+                    <option value="10" selected>📝 10 題模式 (雙欄大字體，完美置中)</option>
+                    <option value="20">📝 20 題模式 (四欄分布，佈滿全頁)</option>
+                    <option value="25">📝 25 題模式 (五欄分布，精實填滿)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="tensSelect">2. 指定被減數的十位：</label>
+                <select id="tensSelect" onchange="generateSheet()">
+                    <option value="random">🎲 隨機混合 (1~9)</option>
+                    <option value="1">1 (10幾減幾，20以內)</option>
+                    <option value="2">2 (20幾減幾)</option>
+                    <option value="3">3 (30幾減幾)</option>
+                    <option value="4">4 (40幾減幾)</option>
+                    <option value="5">5 (50幾減幾)</option>
+                    <option value="6">6 (60幾減幾)</option>
+                    <option value="7">7 (70幾減幾)</option>
+                    <option value="8">8 (80幾減幾)</option>
+                    <option value="9">9 (90幾減幾)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="typeSelect">3. 選擇退位/借位題型：</label>
+                <select id="typeSelect" onchange="generateSheet()">
+                    <option value="mixed">🔄 混合題型（隨機分配）</option>
+                    <option value="borrow" selected>🔥 全都要借位退位（個位不夠減）</option>
+                    <option value="noborrow">✨ 全都不用借位退位（個位夠減）</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="btn-group">
+            <button class="btn btn-generate" onclick="generateSheet()">🎲 重新產生題目</button>
+            <button class="btn btn-print" onclick="window.print()">🖨️ 列印成 A4 紙本</button>
+        </div>
+    </div>
+</div>
+
+<div class="quiz-sheet">
+    <div class="sheet-header">
+        <div class="sheet-title" id="sheetTitleText">數學常態練習單 - 減法直式練習</div>
+        <div class="student-info">
+            幾年幾班：__________ 姓名：__________
+        </div>
+    </div>
+
+    <div id="quizGrid" class="quiz-grid sheet-count-10">
+        </div>
+</div>
+
+<script>
+    window.onload = function() {
+        generateSheet();
+    };
+
+    function generateSheet() {
+        const totalCount = parseInt(document.getElementById("countSelect").value);
+        const tensConfig = document.getElementById("tensSelect").value;
+        const typeConfig = document.getElementById("typeSelect").value;
+        
+        const gridContainer = document.getElementById("quizGrid");
+        const titleText = document.getElementById("sheetTitleText");
+        
+        // 動態更新學習單標題
+        if (typeConfig === "borrow") {
+            titleText.innerText = (tensConfig === "1") ? "數學常態練習單 - 20以內的退位減法" : "數學常態練習單 - 二位數退位減法";
+        } else if (typeConfig === "noborrow") {
+            titleText.innerText = (tensConfig === "1") ? "數學常態練習單 - 20以內的減法 (不退位)" : "數學常態練習單 - 二位數減法 (不退位)";
+        } else {
+            titleText.innerText = (tensConfig === "1") ? "數學常態練習單 - 20以內的減法綜合作業" : "數學常態練習單 - 二位數減法綜合作業";
+        }
+
+        gridContainer.className = "quiz-grid sheet-count-" + totalCount;
+        gridContainer.innerHTML = ""; 
+
+        for (let i = 1; i <= totalCount; i++) {
+            let tens = 0;
+            let ones = 0;
+            let minusNum = 0;
+            let needBorrow = false;
+
+            if (typeConfig === "borrow") {
+                needBorrow = true;
+            } else if (typeConfig === "noborrow") {
+                needBorrow = false;
+            } else {
+                needBorrow = Math.random() < 0.5;
+            }
+
+            if (tensConfig === "random") {
+                tens = Math.floor(Math.random() * 9) + 1; 
+            } else {
+                tens = parseInt(tensConfig);
+            }
+
+            // 出題防零邏輯
+            if (needBorrow) {
+                ones = Math.floor(Math.random() * 9); 
+                minusNum = Math.floor(Math.random() * (9 - ones)) + (ones + 1); 
+            } else {
+                ones = Math.floor(Math.random() * 9) + 1; 
+                minusNum = Math.floor(Math.random() * ones) + 1; 
+            }
+
+            let num1 = tens * 10 + ones;
+            let num2 = minusNum;
+
+            let itemHTML = `
+                <div class="quiz-item">
+                    <div class="quiz-index">(${i})</div>
+                    <div class="math-box">
+                        <div class="borrow-row">
+                            <div class="borrow-box"></div>
+                            <div class="borrow-box"></div>
+                        </div>
+                        <div style="letter-spacing: 2px;">${num1}</div>
+                        <div class="num2-row">
+                            <span class="minus-sign">-</span>
+                            <span style="letter-spacing: 2px;">${num2}</span>
+                        </div>
+                        <div class="math-line"></div>
+                        <input type="number" class="ans-input">
+                    </div>
+                </div>
+            `;
+            gridContainer.insertAdjacentHTML('beforeend', itemHTML);
+        }
+    }
+</script>
+
+</body>
+</html>
